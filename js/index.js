@@ -1,6 +1,6 @@
 import { getTheme } from "./theme.js";
 
-const baseUrl = "https://js-cms.iran.liara.run/api";
+const baseUrl = "https://js-cms.pachim.run/api";
 
 const heroCardCoursesCountElem = document.querySelector("p.products-count");
 const homeCoursesCountElem = document.querySelector("span.products-count");
