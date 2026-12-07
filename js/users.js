@@ -23,7 +23,10 @@ let usersEndIndex = userPerPage;
 let currentUserPage;
 let isLoading = true;
 
-const fetchData = () => {
+const fetchData = async () => {
+  const response = await fetch(url);
+  users = await response.json();
+
   if (isLoading) {
     usersTable.innerHTML = "";
 
@@ -33,28 +36,40 @@ const fetchData = () => {
     );
   }
 
-  fetch(url)
-    .then((response) => response.json())
-    .then((data) => {
-      users = data;
-      usersCountElem.innerHTML = users.length;
+  if (users.length) {
+    usersCountElem.innerHTML = users.length;
+    isLoading = false;
+    showUsers();
+    setCache("users", users);
+    generateUsersPagination();
+  } else {
+    usersTable.innerHTML = "";
 
-      if (users.length === 0) {
-        usersTable.innerHTML = "";
+    usersTable.insertAdjacentHTML(
+      "beforeend",
+      '<h4 style="text-align: center">کاربری وجود ندارد.</h4>',
+    );
+  }
+  // .then((response) => response.json())
+  // .then((data) => {
+  //   users = data;
+  //   usersCountElem.innerHTML = users.length;
 
-        usersTable.insertAdjacentHTML(
-          "beforeend",
-          '<h4 style="text-align: center">کاربری وجود ندارد.</h4>',
-        );
-      } else {
-        showUsers();
-      }
+  //   if (users.length === 0) {
+  //     usersTable.innerHTML = "";
 
-      setCache("users", users);
-      generateUsersPagination();
-    });
+  //     usersTable.insertAdjacentHTML(
+  //       "beforeend",
+  //       '<h4 style="text-align: center">کاربری وجود ندارد.</h4>',
+  //     );
+  //   } else {
+  //     showUsers();
+  //   }
 
-  isLoading = false;
+  //   setCache("users", users);
+  //   generateUsersPagination();
+  //   isLoading = false;
+  // });
 };
 
 function showUsers() {
