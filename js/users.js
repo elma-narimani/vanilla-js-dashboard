@@ -1,7 +1,8 @@
 import { getTheme } from "./theme.js";
 import { setCache, getCache } from "../helpers/cashe.js";
+import baseUrl from "../config.js";
 
-const url = "https://js-cms.iran.liara.run/api/users";
+const url = `${baseUrl}/users`;
 
 const usersCountElem = document.querySelector(".users-data");
 const createUserBtn = document.querySelector("#create-user");

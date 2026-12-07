@@ -1,7 +1,8 @@
 import { getTheme } from "./theme.js";
 import { setCache, getCache } from "../helpers/cashe.js";
+import baseUrl from "../config.js";
 
-const url = "https://js-cms.iran.liara.run/api/courses";
+const url = `${baseUrl}/courses`;
 
 const coursesTable = document.querySelector(".products");
 const createCourseBtn = document.querySelector("#create-product");

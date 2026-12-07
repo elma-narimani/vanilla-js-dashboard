@@ -1,6 +1,5 @@
 import { getTheme } from "./theme.js";
-
-const baseUrl = "https://js-cms.pachim.run/api";
+import baseUrl from "../config.js";
 
 const heroCardCoursesCountElem = document.querySelector("p.products-count");
 const homeCoursesCountElem = document.querySelector("span.products-count");
@@ -44,12 +43,12 @@ const getCourses = () => {
 
 const getUsers = () => {
   if (userLoading) {
-  latestUsersContainer.insertAdjacentHTML(
-    "beforeend",
-    '<h4 style="text-align: center">در حال دریافت کاربران</h4>',
-  );
+    latestUsersContainer.insertAdjacentHTML(
+      "beforeend",
+      '<h4 style="text-align: center">در حال دریافت کاربران</h4>',
+    );
   }
-  
+
   fetch(`${baseUrl}/users`)
     .then((response) => response.json())
     .then((users) => {
