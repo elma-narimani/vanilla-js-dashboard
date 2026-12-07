@@ -25,17 +25,17 @@ let currentUserPage;
 let isLoading = true;
 
 const fetchData = async () => {
-  const response = await fetch(url);
-  users = await response.json();
-
   if (isLoading) {
     usersTable.innerHTML = "";
 
     usersTable.insertAdjacentHTML(
       "beforeend",
-      '<h4 style="text-align: center;">در حال دریافت اطلاعات</h4>',
+      '<h4 style="text-align: center;">در حال دریافت اطلاعات لطفا منتظر باشد ...</h4>',
     );
   }
+
+  const response = await fetch(url);
+  users = await response.json();
 
   if (users.length) {
     usersCountElem.innerHTML = users.length;
@@ -51,26 +51,6 @@ const fetchData = async () => {
       '<h4 style="text-align: center">کاربری وجود ندارد.</h4>',
     );
   }
-  // .then((response) => response.json())
-  // .then((data) => {
-  //   users = data;
-  //   usersCountElem.innerHTML = users.length;
-
-  //   if (users.length === 0) {
-  //     usersTable.innerHTML = "";
-
-  //     usersTable.insertAdjacentHTML(
-  //       "beforeend",
-  //       '<h4 style="text-align: center">کاربری وجود ندارد.</h4>',
-  //     );
-  //   } else {
-  //     showUsers();
-  //   }
-
-  //   setCache("users", users);
-  //   generateUsersPagination();
-  //   isLoading = false;
-  // });
 };
 
 function showUsers() {

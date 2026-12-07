@@ -30,7 +30,7 @@ const fetchData = () => {
 
     coursesTable.insertAdjacentHTML(
       "beforeend",
-      '<h4 style="text-align: center;">در حال دریافت اطلاعات</h4>',
+      '<h4 style="text-align: center;">در حال دریافت اطلاعات لطفا منتظر باشد ...</h4>',
     );
   }
 
