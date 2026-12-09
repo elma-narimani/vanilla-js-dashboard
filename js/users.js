@@ -164,11 +164,7 @@ function showUserToast(status, message) {
     userToast.className = "toast user-toast failed";
   }
 
-  if (status === "edit") {
-    userToast.className = "toast user-toast success";
-  }
-
-  if (status === "create") {
+  if (status === "create" || status === "edit") {
     userToast.className = "toast user-toast success";
   }
 
@@ -222,16 +218,26 @@ function showRemoveUserModal(userId) {
   modalUserScreen.classList.remove("hidden");
 }
 
-function removeUser() {
-  fetch(`${url}/${userIdToRemove}`, {
-    method: "DELETE",
-  }).then((response) => {
-    if (response.status === 200) {
-      fetchData();
-      modalUserScreen.classList.add("hidden");
+async function removeUser() {
+  modalUserScreen.classList.add("hidden");
+  showUserToast("delete", "در حال حذف کاربر، ممکنه کمی طول بکشه...");
+
+  try {
+    const response = await fetch(`${url}/${userIdToRemove}`, {
+      method: "DELETE",
+    });
+
+    if (response.ok) {
+      await fetchData();
+
       showUserToast("delete", "کاربر با موفقیت حذف شد.");
+    } else {
+      showUserToast("delete", "عملیات با خطا مواجه شد.");
     }
-  });
+  } catch (error) {
+    showUserToast("delete", "عملیات با خطا مواجه شد.");
+    console.error(error);
+  }
 }
 
 function editUserModal(user) {
@@ -306,7 +312,7 @@ function showEditUserModal(userId) {
   modalUserScreen.classList.remove("hidden");
 }
 
-function editUser() {
+async function editUser() {
   const firstname = document.querySelector("#user-firstname").value;
   const lastname = document.querySelector("#user-lastname").value;
   const username = document.querySelector("#user-username").value;
@@ -315,10 +321,6 @@ function editUser() {
   const isValid = handleValidation(firstname, lastname, username, email);
 
   if (!isValid) return;
-
-  // mainUser.name = fullName;
-  // mainUser.username = username;
-  // mainUser.email = email;
 
   const updatedUser = {
     firstname,
@@ -329,19 +331,29 @@ function editUser() {
     city: "تهران",
   };
 
-  fetch(`${url}/${userIdToUpdate}`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(updatedUser),
-  }).then((response) => {
-    if (response.status === 200) {
-      modalUserScreen.classList.add("hidden");
-      fetchData();
+  modalUserScreen.classList.add("hidden");
+  showUserToast("edit", "در حال ویرایش کاربر، ممکنه کمی طول بکشه...");
+
+  try {
+    const response = await fetch(`${url}/${userIdToUpdate}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updatedUser),
+    });
+
+    if (response.ok) {
+      await fetchData();
+
       showUserToast("edit", "کاربر با موفقیت ویرایش شد.");
+    } else {
+      showUserToast("edit", "عملیات با خطا مواجه شد.");
     }
-  });
+  } catch (error) {
+    showUserToast("edit", "عملیات با خطا مواجه شد.");
+    console.error(error);
+  }
 }
 
 function createUserModal() {
@@ -407,7 +419,7 @@ function showCreateUserModal() {
   createUserModal();
 }
 
-function createNewUser() {
+async function createNewUser() {
   const firstname = document.querySelector("#user-firstname").value;
   const lastname = document.querySelector("#user-lastname").value;
   const username = document.querySelector("#user-username").value;
@@ -426,19 +438,29 @@ function createNewUser() {
     city: "تهران",
   };
 
-  fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(newUser),
-  }).then((response) => {
-    if (response.status === 201) {
-      modalUserScreen.classList.add("hidden");
-      fetchData();
+  modalUserScreen.classList.add("hidden");
+  showUserToast("create", "در حال ایجاد کاربر، ممکنه کمی طول بکشه...");
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(newUser),
+    });
+
+    if (response.ok) {
+      await fetchData();
+
       showUserToast("create", "کاربر با موفقیت ایجاد شد.");
+    } else {
+      showUserToast("create", "عملیات با خطا مواجه شد.");
     }
-  });
+  } catch (error) {
+    showUserToast("create", "عملیات با خطا مواجه شد.");
+    console.error(error);
+  }
 }
 
 const handleValidation = (firstname, lastname, username, email) => {
@@ -463,7 +485,9 @@ const handleValidation = (firstname, lastname, username, email) => {
     errors.push("ایمیل معتبر نیست.");
   }
 
-  if (users.some((user) => user.email === email && mainUser._id !== user._id)) {
+  if (
+    users?.some((user) => user.email === email && mainUser?._id !== user?._id)
+  ) {
     errors.push("این ایمیل قبلاً ثبت شده است.");
   }
 

@@ -1004,7 +1004,7 @@ aside {
   --tw-text-opacity: 1;
   color: rgb(113 113 122 / var(--tw-text-opacity));
   overflow-wrap: anywhere;
-  min-width: 210px;
+  /* min-width: 210px; */
 }
 
 .user-email:is(.dark *) {
@@ -1345,7 +1345,7 @@ aside {
 }
 
 .toast.hidden {
-  --tw-translate-x: -20rem;
+  --tw-translate-x: -100rem;
   transform: translate(var(--tw-translate-x), var(--tw-translate-y))
     rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y))
     scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));

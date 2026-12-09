@@ -24,38 +24,44 @@ let coursesStartIndex = 0;
 let coursesEndIndex = coursePerPage;
 let isLoading = true;
 
-const fetchData = () => {
-  if (isLoading) {
-    coursesTable.innerHTML = "";
+const fetchData = async () => {
+  try {
+    if (isLoading) {
+      coursesTable.innerHTML = "";
 
-    coursesTable.insertAdjacentHTML(
-      "beforeend",
-      '<h4 style="text-align: center;">در حال دریافت اطلاعات لطفا منتظر باشد ...</h4>',
-    );
+      coursesTable.insertAdjacentHTML(
+        "beforeend",
+        '<h4 style="text-align: center;">در حال دریافت اطلاعات لطفا منتظر باشد ...</h4>',
+      );
+    }
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(`HTTP Error: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    courses = data;
+    coursesCountElem.innerHTML = courses.length;
+
+    if (courses.length === 0) {
+      coursesTable.innerHTML = "";
+
+      coursesTable.insertAdjacentHTML(
+        "beforeend",
+        '<h4 style="text-align: center">دوره ای وجود ندارد.</h4>',
+      );
+    } else {
+      showCourses();
+    }
+
+    setCache("courses", courses);
+    generatePagination();
+  } finally {
+    isLoading = false;
   }
-
-  fetch(url)
-    .then((response) => response.json())
-    .then((data) => {
-      courses = data;
-      coursesCountElem.innerHTML = courses.length;
-
-      if (courses.length === 0) {
-        coursesTable.innerHTML = "";
-
-        coursesTable.insertAdjacentHTML(
-          "beforeend",
-          '<h4 style="text-align: center">دوره ای وجود ندارد.</h4>',
-        );
-      } else {
-        showCourses();
-      }
-
-      setCache("courses", courses);
-      generatePagination();
-    });
-
-  isLoading = false;
 };
 
 function showCourses() {
@@ -102,20 +108,26 @@ function showCourses() {
 
 window.addEventListener("load", fetchData);
 
-function getCourses() {
-  const cashe = getCache("courses", 5 * 60 * 1000);
+async function getCourses() {
+  try {
+    const cashe = getCache("courses", 5 * 60 * 1000);
 
-  if (cashe) {
-    courses = cashe.data;
-    showCourses();
-  } else {
-    fetchData();
-  }
+    if (cashe) {
+      courses = cashe.data;
+      showCourses();
+    } else {
+      await fetchData();
+    }
 
-  getTheme();
+    getTheme();
 
-  if (courses) {
-    coursesCountElem.innerHTML = courses.length;
+    if (courses) {
+      coursesCountElem.innerHTML = courses.length;
+    }
+  } catch (error) {
+    console.error("Get courses error:", error);
+    coursesTable.innerHTML =
+      '<h4 style="text-align: center;">خطا در دریافت اطلاعات دوره‌ها.</h4>';
   }
 }
 
@@ -162,6 +174,8 @@ function changePageHandler(selectedPage) {
 }
 
 function showCreateCourseModal() {
+  mainCourse = null;
+
   modalCourseScreen.classList.remove("hidden");
 
   createCourseModal();
@@ -231,39 +245,50 @@ function hideModal() {
   });
 }
 
-function createNewCourse() {
-  const title = document.querySelector("#product-title").value;
-  const price = document.querySelector("#product-price").value;
-  const registersCount = document.querySelector(
-    "#product-registersCount",
-  ).value;
+async function createNewCourse() {
+  try {
+    const title = document.querySelector("#product-title").value;
+    const price = document.querySelector("#product-price").value;
+    const registersCount = document.querySelector(
+      "#product-registersCount",
+    ).value;
 
-  const isValid = handleValidation(title, price);
+    const isValid = handleValidation(title, price);
 
-  if (!isValid) return;
+    if (!isValid) return;
 
-  const newCourse = {
-    title,
-    price: +price,
-    registersCount,
-    category: "فرانت اند",
-    discount: 0,
-    desc: "توضیحات ندارد",
-  };
+    const newCourse = {
+      title,
+      price: +price,
+      registersCount,
+      category: "فرانت اند",
+      discount: 0,
+      desc: "توضیحات ندارد",
+    };
 
-  fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(newCourse),
-  }).then((response) => {
-    if (response.status === 201) {
-      modalCourseScreen.classList.add("hidden");
-      fetchData();
-      showToast("create", "دوره با موفقیت ایجاد شد.");
+    modalCourseScreen.classList.add("hidden");
+
+    showToast("loading", "در حال ایجاد دوره، ممکنه کمی طول بکشه...");
+
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(newCourse),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP Error: ${response.status}`);
     }
-  });
+
+    await fetchData();
+
+    showToast("create", "دوره با موفقیت ایجاد شد.");
+  } catch (error) {
+    console.error("Create course error:", error);
+    showToast("create", "عملیات با خطا مواجه شد.");
+  }
 }
 
 const handleValidation = (title, price) => {
@@ -277,7 +302,7 @@ const handleValidation = (title, price) => {
   if (
     courses &&
     courses.find(function (course) {
-      return course.title === title && mainCourse._id !== course._id;
+      return course.title === title && mainCourse?._id !== course._id;
     })
   ) {
     errors.push("دوره با این عنوان قبلاً ثبت شده است.");
@@ -304,11 +329,7 @@ function showToast(status, message) {
     toastElem.className = "toast product-toast failed";
   }
 
-  if (status === "edit") {
-    toastElem.className = "toast product-toast success";
-  }
-
-  if (status === "create") {
+  if (status === "create" || status === "edit") {
     toastElem.className = "toast product-toast success";
   }
 
@@ -362,16 +383,27 @@ function showRemoveCourseModal(courseId) {
   modalCourseScreen.classList.remove("hidden");
 }
 
-function removeCourse() {
-  fetch(`${url}/${courseIdToRemove}`, {
-    method: "DELETE",
-  }).then((response) => {
-    if (response.status === 200) {
-      fetchData();
-      modalCourseScreen.classList.add("hidden");
-      showToast("delete", "دوره با موفقیت حذف شد.");
+async function removeCourse() {
+  try {
+    modalCourseScreen.classList.add("hidden");
+
+    showToast("delete", "در حال حذف دوره، ممکنه کمی طول بکشه...");
+
+    const response = await fetch(`${url}/${courseIdToRemove}`, {
+      method: "DELETE",
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP Error: ${response.status}`);
     }
-  });
+
+    await fetchData();
+
+    showToast("delete", "دوره با موفقیت حذف شد.");
+  } catch (error) {
+    console.error("Remove course error:", error);
+    showToast("delete", "حذف دوره ناموفق بود. لطفاً مجدداً تلاش کنید.");
+  }
 }
 
 function showEditCourseModal(courseId) {
@@ -438,43 +470,50 @@ function editCourseModal(course) {
   hideModal();
 }
 
-function editCourse() {
-  const title = document.querySelector("#product-title").value;
-  const price = document.querySelector("#product-price").value;
-  const registersCount = document.querySelector(
-    "#product-registersCount",
-  ).value;
+async function editCourse() {
+  try {
+    const title = document.querySelector("#product-title").value;
+    const price = document.querySelector("#product-price").value;
+    const registersCount = document.querySelector(
+      "#product-registersCount",
+    ).value;
 
-  const isValid = handleValidation(title, price);
+    const isValid = handleValidation(title, price);
 
-  if (!isValid) return;
+    if (!isValid) return;
 
-  // mainCourse.title = title;
-  // mainCourse.price = +price;
-  // mainCourse.registersCount = registersCount;
+    const updatedCourse = {
+      title,
+      price: +price,
+      registersCount,
+      category: "",
+      discount: 0,
+      desc: "توضیحات ندارد",
+    };
 
-  const updatedCourse = {
-    title,
-    price: +price,
-    registersCount,
-    category: "فرانت اند",
-    discount: 0,
-    desc: "توضیحات ندارد",
-  };
+    modalCourseScreen.classList.add("hidden");
 
-  fetch(`${url}/${courseIdToUpdate}`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(updatedCourse),
-  }).then((response) => {
-    if (response.status === 201) {
-      fetchData();
-      modalCourseScreen.classList.add("hidden");
-      showToast("edit", "دوره با موفقیت ویرایش شد.");
+    showToast("edit", "در حال ویرایش دوره، ممکنه کمی طول بکشه...");
+
+    const response = await fetch(`${url}/${courseIdToUpdate}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updatedCourse),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP Error: ${response.status}`);
     }
-  });
+
+    await fetchData();
+
+    showToast("edit", "دوره با موفقیت ویرایش شد.");
+  } catch (error) {
+    console.error("Edit course error:", error);
+    showToast("edit", "عملیات با خطا مواجه شد.");
+  }
 }
 
 document.addEventListener("DOMContentLoaded", getCourses);
